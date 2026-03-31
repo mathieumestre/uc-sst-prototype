@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "UC Design System": {
+      "type": "url",
+      "url": "https://design-system.design-system.prod.usercentrics.cloud/api/mcp"
+    }
+  }
+}

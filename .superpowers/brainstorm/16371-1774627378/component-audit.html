@@ -1,0 +1,226 @@
+<style>
+  .audit-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .audit-table th { text-align: left; padding: 8px 12px; background: #f3f4f6; font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: #6b7280; }
+  .audit-table td { padding: 8px 12px; border-bottom: 1px solid #f3f4f6; vertical-align: top; }
+  .audit-table tr:last-child td { border-bottom: none; }
+  .pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 9999px; font-size: 11px; font-weight: 600; }
+  .pill.green { background: #d1fae5; color: #065f46; }
+  .pill.amber { background: #fef3c7; color: #92400e; }
+  .pill.red { background: #fee2e2; color: #991b1b; }
+  .section-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #9ca3af; margin: 20px 0 8px; }
+  .comp-name { font-weight: 600; color: #111827; font-size: 13px; }
+  .lodge-name { font-family: monospace; font-size: 12px; color: #4f46e5; }
+  .note { font-size: 11px; color: #6b7280; margin-top: 2px; }
+  .legend { display: flex; gap: 16px; margin-bottom: 20px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #374151; }
+</style>
+
+<h2>Component Audit — SST Prototype → Lodge</h2>
+<p class="subtitle">Every UI element in the app mapped to its Lodge equivalent, with gaps flagged</p>
+
+<div class="legend">
+  <div class="legend-item"><span class="pill green">✓ Direct match</span> Lodge component exists, 1:1 swap</div>
+  <div class="legend-item"><span class="pill amber">~ Partial</span> Lodge component exists but needs adaptation</div>
+  <div class="legend-item"><span class="pill red">✗ Gap</span> No Lodge equivalent — build with DS tokens</div>
+</div>
+
+<div class="section-label">Interactive Controls</div>
+<table class="audit-table">
+  <thead><tr><th>Current Element</th><th>Used In</th><th>Lodge Equivalent</th><th>Status</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><span class="comp-name">Button (primary, secondary, icon)</span></td>
+      <td>All screens</td>
+      <td><span class="lodge-name">Button</span><div class="note">variant="default" | "outline" | "ghost" | "link"</div></td>
+      <td><span class="pill green">✓ Direct match</span></td>
+    </tr>
+    <tr>
+      <td><span class="comp-name">Text Input</span></td>
+      <td>Wizard steps</td>
+      <td><span class="lodge-name">Input</span> + <span class="lodge-name">Field, FieldLabel, FieldDescription</span></td>
+      <td><span class="pill green">✓ Direct match</span></td>
+    </tr>
+    <tr>
+      <td><span class="comp-name">Textarea</span></td>
+      <td>Wizard — Access Token field</td>
+      <td><span class="lodge-name">Textarea</span> + <span class="lodge-name">Field</span></td>
+      <td><span class="pill green">✓ Direct match</span></td>
+    </tr>
+    <tr>
+      <td><span class="comp-name">Location toggle (Europe / North America)</span></td>
+      <td>Signals Wizard step 1</td>
+      <td><span class="lodge-name">RadioGroup + RadioGroupItem</span><div class="note">Styled as segmented button group</div></td>
+      <td><span class="pill amber">~ Partial</span></td>
+    </tr>
+    <tr>
+      <td><span class="comp-name">Copy-to-clipboard button</span></td>
+      <td>Wizard — DNS record, domain</td>
+      <td><span class="lodge-name">Button</span> + local state<div class="note">Use Tooltip for "Copied!" feedback</div></td>
+      <td><span class="pill amber">~ Partial</span></td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="section-label">Feedback & Status</div>
+<table class="audit-table">
+  <thead><tr><th>Current Element</th><th>Used In</th><th>Lodge Equivalent</th><th>Status</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><span class="comp-name">Status badge (Active, In Progress)</span></td>
+      <td>Tables, Overview cards</td>
+      <td><span class="lodge-name">Badge</span></td>
+      <td><span class="pill green">✓ Direct match</span></td>
+    </tr>
+    <tr>
+      <td><span class="comp-name">Info callout box</span></td>
+      <td>Wizard steps (gray / blue variants)</td>
+      <td><span class="lodge-name">Alert, AlertIcon, AlertTitle, AlertDescription</span></td>
+      <td><span class="pill green">✓ Direct match</span></td>
+    </tr>
+    <tr>
+      <td><span class="comp-name">Progress bar (linear)</span></td>
+      <td>Overview setup cards</td>
+      <td><span class="lodge-name">Progress</span></td>
+      <td><span class="pill green">✓ Direct match</span></td>
+    </tr>
+    <tr>
+      <td><span class="comp-name">Loading spinner</span></td>
+      <td>Wizard verification step</td>
+      <td><span class="lodge-name">Spinner</span></td>
+      <td><span class="pill green">✓ Direct match</span></td>
+    </tr>
+    <tr>
+      <td><span class="comp-name">Circular progress (SVG)</span></td>
+      <td>sGTM in-progress resume card</td>
+      <td>None<div class="note">Build with SVG + DS color tokens</div></td>
+      <td><span class="pill red">✗ Gap</span></td>
+    </tr>
+    <tr>
+      <td><span class="comp-name">Confetti burst animation</span></td>
+      <td>Wizard completion screen</td>
+      <td>None<div class="note">Keep motion/react, restyle with DS colors</div></td>
+      <td><span class="pill red">✗ Gap</span></td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="section-label">Layout & Navigation</div>
+<table class="audit-table">
+  <thead><tr><th>Current Element</th><th>Used In</th><th>Lodge Equivalent</th><th>Status</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><span class="comp-name">Avatar (user initials)</span></td>
+      <td>Header (user), Sidebar (account)</td>
+      <td><span class="lodge-name">Avatar, AvatarFallback</span></td>
+      <td><span class="pill green">✓ Direct match</span></td>
+    </tr>
+    <tr>
+      <td><span class="comp-name">Breadcrumb</span></td>
+      <td>Header</td>
+      <td><span class="lodge-name">Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbPage, BreadcrumbSeparator</span></td>
+      <td><span class="pill green">✓ Direct match</span></td>
+    </tr>
+    <tr>
+      <td><span class="comp-name">Top navigation header</span></td>
+      <td>Layout.tsx</td>
+      <td>None<div class="note">Build with DS tokens — Lodge has no top nav shell</div></td>
+      <td><span class="pill red">✗ Gap</span></td>
+    </tr>
+    <tr>
+      <td><span class="comp-name">Sidebar navigation</span></td>
+      <td>Sidebar.tsx</td>
+      <td>None<div class="note">Build with DS tokens — no Sidebar component in Lodge</div></td>
+      <td><span class="pill red">✗ Gap</span></td>
+    </tr>
+    <tr>
+      <td><span class="comp-name">Separator / divider</span></td>
+      <td>Sidebar, Wizard</td>
+      <td><span class="lodge-name">Separator</span></td>
+      <td><span class="pill green">✓ Direct match</span></td>
+    </tr>
+    <tr>
+      <td><span class="comp-name">Dropdown (account selector)</span></td>
+      <td>Sidebar top</td>
+      <td><span class="lodge-name">DropdownMenu + trigger</span></td>
+      <td><span class="pill green">✓ Direct match</span></td>
+    </tr>
+    <tr>
+      <td><span class="comp-name">Tooltip</span></td>
+      <td>Header icons (Help, Bell)</td>
+      <td><span class="lodge-name">Tooltip, TooltipContent, TooltipProvider, TooltipTrigger</span></td>
+      <td><span class="pill green">✓ Direct match</span></td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="section-label">Content Blocks</div>
+<table class="audit-table">
+  <thead><tr><th>Current Element</th><th>Used In</th><th>Lodge Equivalent</th><th>Status</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><span class="comp-name">Card (setup card, benefit card)</span></td>
+      <td>Overview, sGTM, Signals</td>
+      <td><span class="lodge-name">Card, CardHeader, CardTitle, CardContent, CardFooter</span></td>
+      <td><span class="pill green">✓ Direct match</span></td>
+    </tr>
+    <tr>
+      <td><span class="comp-name">Dialog / Modal</span></td>
+      <td>Setup Wizard</td>
+      <td><span class="lodge-name">Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose</span></td>
+      <td><span class="pill green">✓ Direct match</span></td>
+    </tr>
+    <tr>
+      <td><span class="comp-name">Data table (containers, gateways)</span></td>
+      <td>sGTM, Signals completed state</td>
+      <td>None<div class="note">Build semantic table with DS tokens (border, text, hover colors)</div></td>
+      <td><span class="pill red">✗ Gap</span></td>
+    </tr>
+    <tr>
+      <td><span class="comp-name">Wizard step sidebar nav</span></td>
+      <td>SetupWizard.tsx</td>
+      <td>None<div class="note">Build vertical stepper with DS tokens — no Stepper in Lodge</div></td>
+      <td><span class="pill red">✗ Gap</span></td>
+    </tr>
+    <tr>
+      <td><span class="comp-name">Video placeholder</span></td>
+      <td>Wizard — Container config step</td>
+      <td>None<div class="note">Build with DS surface + border tokens</div></td>
+      <td><span class="pill red">✗ Gap</span></td>
+    </tr>
+    <tr>
+      <td><span class="comp-name">DNS record display (monospace code block)</span></td>
+      <td>Wizard — Custom domain step</td>
+      <td>None<div class="note">Build with DS surface tokens + mono typography</div></td>
+      <td><span class="pill red">✗ Gap</span></td>
+    </tr>
+    <tr>
+      <td><span class="comp-name">Email draft expandable</span></td>
+      <td>Wizard — DNS step</td>
+      <td>None<div class="note">Build collapsible with DS tokens; motion/react for animation</div></td>
+      <td><span class="pill red">✗ Gap</span></td>
+    </tr>
+    <tr>
+      <td><span class="comp-name">Link</span></td>
+      <td>Footer, Wizard footer, Tables</td>
+      <td><span class="lodge-name">Link</span></td>
+      <td><span class="pill green">✓ Direct match</span></td>
+    </tr>
+  </tbody>
+</table>
+
+<div style="margin-top: 24px; display: flex; gap: 24px; padding: 16px; background: #f9fafb; border-radius: 8px; border: 1px solid #e5e7eb;">
+  <div style="text-align: center;">
+    <div style="font-size: 28px; font-weight: 700; color: #065f46;">14</div>
+    <div style="font-size: 11px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Direct Lodge matches</div>
+  </div>
+  <div style="text-align: center;">
+    <div style="font-size: 28px; font-weight: 700; color: #92400e;">2</div>
+    <div style="font-size: 11px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Partial matches</div>
+  </div>
+  <div style="text-align: center;">
+    <div style="font-size: 28px; font-weight: 700; color: #991b1b;">9</div>
+    <div style="font-size: 11px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Custom builds needed</div>
+  </div>
+</div>
+</content>
+</invoke>
