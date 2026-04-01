@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { Check, ArrowRight, Clock, Box, Share2, Plus, ChevronUp, ChevronDown } from 'lucide-react';
+import { Button, Badge } from '@usercentrics/ui';
 import { cn } from '../lib/utils';
 import { SGTMState, SignalsState, SetupStatus } from '../types';
 import { motion } from 'motion/react';
@@ -38,7 +39,8 @@ export const Overview: React.FC<OverviewProps> = ({
   ];
 
   const signalsSteps = [
-    { title: 'Gateway Info', description: 'Name your gateway, set your server location, and connect your Meta Pixel ID and CAPI access token.' },
+    { title: 'Gateway Info', description: 'Name your gateway, enter your email, and choose a server location.' },
+    { title: 'Meta Connection', description: 'Connect your Meta Pixel ID and CAPI access token to start forwarding events.' },
     { title: 'Custom Domain', description: 'Configure your DNS records to route events through your own branded subdomain.' },
     { title: 'Finalize Setup', description: 'Review your configuration and launch your gateway.' },
   ];
@@ -46,17 +48,17 @@ export const Overview: React.FC<OverviewProps> = ({
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-xl font-semibold text-gray-900 mb-1">
+        <h1 className="text-xl font-semibold text-foreground mb-1">
           {bothIdle ? "Let's get started" : 'Overview'}
         </h1>
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-muted-foreground">
           {bothIdle
             ? 'Based on your onboarding answers, Server GTM is the best fit for your account. Complete the steps below to get started.'
             : 'Track the progress of your server-side tracking products below.'}
         </p>
       </header>
 
-      <div className={cn('grid gap-5', bothIdle ? 'grid-cols-1 max-w-[450px]' : 'grid-cols-2 max-w-[900px]')}>
+      <div className={cn('grid gap-5', signals.status === 'idle' ? 'grid-cols-1 max-w-[450px]' : 'grid-cols-2 max-w-[900px]')}>
         {(() => {
           const sgtmCard = sgtm.status === 'returning' ? (
             <ServicesListView
@@ -75,7 +77,7 @@ export const Overview: React.FC<OverviewProps> = ({
                   ? 'Your server-side tracking infrastructure is deployed and actively processing requests.'
                   : 'Deploy a server-side container and start sending cleaner, more reliable tracking data.'
               }
-              icon={<Box className="w-4 h-4 text-gray-700" />}
+              icon={<Box className="w-4 h-4 text-muted-foreground" />}
               status={sgtm.status}
               currentStep={sgtm.currentStep}
               maxStepReached={sgtm.maxStepReached}
@@ -87,7 +89,7 @@ export const Overview: React.FC<OverviewProps> = ({
             />
           );
 
-          const signalsCard = bothIdle ? null : signals.status === 'returning' ? (
+          const signalsCard = signals.status === 'idle' ? null : signals.status === 'returning' ? (
             <ServicesListView
               key="signals"
               type="signals"
@@ -104,7 +106,7 @@ export const Overview: React.FC<OverviewProps> = ({
                   ? 'Your Meta Signals Gateway is successfully connected and sending events to Meta.'
                   : 'The fastest way to implement Meta CAPI without writing a single line of code.'
               }
-              icon={<Share2 className="w-4 h-4 text-gray-700" />}
+              icon={<Share2 className="w-4 h-4 text-muted-foreground" />}
               status={signals.status}
               currentStep={signals.currentStep}
               maxStepReached={signals.maxStepReached}
@@ -121,14 +123,11 @@ export const Overview: React.FC<OverviewProps> = ({
         })()}
       </div>
 
-      {bothIdle && (
-        <button
-          onClick={onStartSignals}
-          className="group flex items-center gap-1.5 text-sm text-gray-400 hover:text-gray-700 transition-colors font-medium"
-        >
-          Looking to set up Signals Gateway instead?
-          <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-        </button>
+      {signals.status === 'idle' && (
+        <Button variant="link" onClick={onStartSignals} className="px-0 h-auto text-muted-foreground gap-1.5">
+          {bothIdle ? 'Looking to set up Signals Gateway instead?' : 'Looking to also set up a Signals Gateway?'}
+          <ArrowRight className="w-3.5 h-3.5" />
+        </Button>
       )}
 
       <DevSwitcher
@@ -173,38 +172,36 @@ function SetupCard({
 
   return (
     <div className="flex flex-col h-full">
-      <div className="bg-white rounded-lg border border-gray-200 p-5 flex flex-col flex-1">
+      <div className="bg-card rounded-lg border border-border p-5 flex flex-col flex-1">
         <div className="mb-4">
-          <div className="w-9 h-9 rounded-md bg-gray-100 border border-gray-200 flex items-center justify-center mb-3">
+          <div className="w-9 h-9 rounded-md bg-muted border border-border flex items-center justify-center mb-3">
             {icon}
           </div>
           <div className="flex items-center gap-2.5 mb-1">
-            <h2 className="text-base font-semibold text-gray-900">{title}</h2>
+            <h2 className="text-base font-semibold text-foreground">{title}</h2>
             {status === 'completed' ? (
-              <span className="inline-flex items-center rounded-md bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-700 shrink-0">
-                Setup complete
-              </span>
+              <Badge variant="success" size="sm">Setup complete</Badge>
             ) : (
-              <span className="flex items-center gap-1 text-xs text-gray-400">
+              <Badge variant="outline" size="sm" className="gap-1">
                 <Clock className="w-3 h-3" />
                 ~10 min
-              </span>
+              </Badge>
             )}
           </div>
-          <p className="text-sm text-gray-500 leading-relaxed mb-3">{subtitle}</p>
+          <p className="text-sm text-muted-foreground leading-relaxed mb-3">{subtitle}</p>
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-gray-700">
+              <span className="text-xs font-medium text-foreground">
                 {status === 'completed' ? 'All steps completed' : `${completedCount} of ${steps.length} steps completed`}
               </span>
-              <span className="text-xs text-gray-400">{Math.round(progress)}%</span>
+              <span className="text-xs text-muted-foreground">{Math.round(progress)}%</span>
             </div>
-            <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
+            <div className="h-1.5 bg-muted rounded-full overflow-hidden">
               <motion.div
                 initial={{ width: 0 }}
                 animate={{ width: `${progress}%` }}
                 transition={{ duration: 0.5, ease: 'easeOut' }}
-                className={cn('h-full rounded-full', status === 'completed' ? 'bg-green-500' : 'bg-gray-900')}
+                className={cn('h-full rounded-full', status === 'completed' ? 'bg-success-icon' : 'bg-primary')}
               />
             </div>
           </div>
@@ -228,22 +225,22 @@ function SetupCard({
                 }}
                 className={cn(
                   'w-full flex items-start gap-3 px-3 py-2.5 rounded-md text-left transition-all border',
-                  isCurrent ? 'bg-gray-50 border-gray-200 shadow-sm' : 'bg-white border-gray-100',
-                  !isDisabled && !isCurrent && 'hover:bg-gray-50 hover:border-gray-200',
+                  isCurrent ? 'bg-accent border-border shadow-sm' : 'bg-card border-border',
+                  !isDisabled && !isCurrent && 'hover:bg-accent hover:border-border',
                   isDisabled && 'opacity-50 cursor-default'
                 )}
               >
                 <div className="shrink-0 mt-0.5">
                   {isCompleted ? (
-                    <div className="w-6 h-6 rounded-full bg-green-100 flex items-center justify-center">
-                      <Check className="w-3.5 h-3.5 text-green-600" strokeWidth={2.5} />
+                    <div className="w-6 h-6 rounded-full bg-success flex items-center justify-center">
+                      <Check className="w-3.5 h-3.5 text-success-icon" strokeWidth={2.5} />
                     </div>
                   ) : isCurrent ? (
-                    <div className="w-6 h-6 rounded-full bg-gray-900 flex items-center justify-center text-white text-[10px] font-bold">
+                    <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-[10px] font-bold">
                       {idx + 1}
                     </div>
                   ) : (
-                    <div className="w-6 h-6 rounded-full bg-white border border-gray-200 flex items-center justify-center text-gray-400 text-[10px] font-semibold">
+                    <div className="w-6 h-6 rounded-full bg-card border border-border flex items-center justify-center text-muted-foreground text-[10px] font-semibold">
                       {idx + 1}
                     </div>
                   )}
@@ -252,24 +249,21 @@ function SetupCard({
                   <div className="flex items-center gap-2 mb-0.5 flex-wrap">
                     <span className={cn(
                       'text-sm font-medium',
-                      isCurrent ? 'text-gray-900' : isCompleted ? 'text-gray-400' : 'text-gray-300'
+                      isCurrent ? 'text-foreground' : isCompleted ? 'text-muted-foreground' : 'text-muted-foreground/40'
                     )}>
                       {step.title}
                     </span>
-                    <span className={cn(
-                      'px-2 py-0.5 rounded-md text-xs font-medium text-blue-700 bg-blue-100 shrink-0',
-                      !(isCurrent && (status === 'in-progress' || status === 'idle')) && 'hidden'
-                    )}>
-                      Action required
-                    </span>
+                    {isCurrent && (status === 'in-progress' || status === 'idle') && (
+                      <Badge variant="info" size="sm">Action required</Badge>
+                    )}
                   </div>
-                  <p className={cn('text-xs leading-relaxed', isCurrent ? 'text-gray-500' : 'text-gray-400')}>
+                  <p className={cn('text-xs leading-relaxed', isCurrent ? 'text-muted-foreground' : 'text-muted-foreground/60')}>
                     {step.description}
                   </p>
                 </div>
                 <ArrowRight className={cn(
                   'w-3.5 h-3.5 shrink-0 self-center transition-colors',
-                  isCurrent ? 'text-gray-500' : 'text-gray-200'
+                  isCurrent ? 'text-muted-foreground' : 'text-border'
                 )} />
               </button>
             );
@@ -278,17 +272,17 @@ function SetupCard({
 
         <div className="mt-auto">
           {status === 'idle' ? (
-            <button onClick={onStart} className="w-full bg-gray-900 text-white py-2.5 px-4 rounded-md text-sm font-medium hover:bg-black transition-colors flex items-center justify-center gap-2">
+            <Button onClick={onStart} className="w-full">
               Start setup <ArrowRight className="w-3.5 h-3.5" />
-            </button>
+            </Button>
           ) : status === 'completed' ? (
-            <button onClick={onView} className="w-full bg-gray-900 text-white py-2.5 px-4 rounded-md text-sm font-medium hover:bg-black transition-colors">
+            <Button onClick={onView} className="w-full">
               {viewLabel}
-            </button>
+            </Button>
           ) : (
-            <button onClick={() => onOpenStep(maxStepReached)} className="w-full bg-gray-900 text-white py-2.5 px-4 rounded-md text-sm font-medium hover:bg-black transition-colors flex items-center justify-center gap-2">
+            <Button onClick={() => onOpenStep(maxStepReached)} className="w-full">
               Resume setup <ArrowRight className="w-3.5 h-3.5" />
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -329,29 +323,26 @@ function ServicesListView({ type, sgtmState, signalsState, onNewItem, onNavigate
 
   return (
     <div className="flex flex-col h-full">
-      <div className="bg-white rounded-lg border border-gray-200 p-5 flex flex-col flex-1">
+      <div className="bg-card rounded-lg border border-border p-5 flex flex-col flex-1">
         {/* Header */}
         <div className="mb-5">
-          <div className="w-9 h-9 rounded-md bg-gray-100 border border-gray-200 flex items-center justify-center mb-3">
-            {isSGTM ? <Box className="w-4 h-4 text-gray-700" /> : <Share2 className="w-4 h-4 text-gray-700" />}
+          <div className="w-9 h-9 rounded-md bg-muted border border-border flex items-center justify-center mb-3">
+            {isSGTM ? <Box className="w-4 h-4 text-muted-foreground" /> : <Share2 className="w-4 h-4 text-muted-foreground" />}
           </div>
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-base font-semibold text-gray-900">
+            <h2 className="text-base font-semibold text-foreground">
               {isSGTM ? 'sGTM Containers' : 'Meta Signals Gateways'}
-              <span className="text-gray-400 font-medium"> ({totalCount})</span>
+              <span className="text-muted-foreground font-medium"> ({totalCount})</span>
             </h2>
-            <button
-              onClick={onNavigate}
-              className="group flex items-center gap-0.5 text-xs text-gray-400 hover:text-gray-700 transition-colors font-medium shrink-0"
-            >
+            <Button variant="ghost" size="sm" onClick={onNavigate} className="h-auto py-1 px-2 text-xs text-muted-foreground shrink-0">
               View all
-            </button>
+            </Button>
           </div>
         </div>
 
         {/* Needs attention */}
         <div className="mb-4">
-          <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-2">
+          <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">
             Needs attention
           </p>
           <div className="space-y-1.5">
@@ -359,21 +350,19 @@ function ServicesListView({ type, sgtmState, signalsState, onNewItem, onNavigate
               <button
                 key={idx}
                 onClick={onNavigate}
-                className="w-full flex items-start gap-3 px-3 py-2.5 rounded-md border border-gray-100 hover:border-gray-200 hover:bg-gray-50 transition-all group text-left"
+                className="w-full flex items-start gap-3 px-3 py-2.5 rounded-md border border-border hover:bg-accent transition-all group text-left"
               >
-                <div className="w-1.5 h-1.5 rounded-full bg-orange-400 shrink-0 mt-[7px]" />
+                <div className="w-1.5 h-1.5 rounded-full bg-warning-icon shrink-0 mt-[7px]" />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-sm font-medium text-gray-900">{item.name}</span>
+                    <span className="text-sm font-medium text-foreground">{item.name}</span>
                     {item.tags.map(tag => (
-                      <span key={tag} className="px-2 py-0.5 rounded-md text-xs font-medium bg-orange-100 text-orange-700 shrink-0">
-                        {tag}
-                      </span>
+                      <Badge key={tag} variant="warning" size="sm">{tag}</Badge>
                     ))}
                   </div>
-                  <p className="text-xs text-gray-400 mt-0.5">{item.domain}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">{item.domain}</p>
                 </div>
-                <ArrowRight className="w-3.5 h-3.5 text-gray-300 group-hover:text-gray-500 transition-colors shrink-0 self-center" />
+                <ArrowRight className="w-3.5 h-3.5 text-border group-hover:text-muted-foreground transition-colors shrink-0 self-center" />
               </button>
             ))}
           </div>
@@ -381,30 +370,27 @@ function ServicesListView({ type, sgtmState, signalsState, onNewItem, onNavigate
 
         {/* Active */}
         <div className="mb-4">
-          <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-2">
+          <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">
             Active
           </p>
           <button
             onClick={onNavigate}
-            className="w-full flex items-start gap-3 px-3 py-2.5 rounded-md border border-gray-100 hover:border-gray-200 hover:bg-gray-50 transition-all group text-left"
+            className="w-full flex items-start gap-3 px-3 py-2.5 rounded-md border border-border hover:bg-accent transition-all group text-left"
           >
-            <div className="w-1.5 h-1.5 rounded-full bg-green-500 shrink-0 mt-[7px]" />
+            <div className="w-1.5 h-1.5 rounded-full bg-success-icon shrink-0 mt-[7px]" />
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-gray-900">{activeItem.name}</p>
-              <p className="text-xs text-gray-400 mt-0.5">{activeItem.domain}</p>
+              <p className="text-sm font-medium text-foreground">{activeItem.name}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">{activeItem.domain}</p>
             </div>
-            <ArrowRight className="w-3.5 h-3.5 text-gray-300 group-hover:text-gray-500 transition-colors shrink-0 self-center" />
+            <ArrowRight className="w-3.5 h-3.5 text-border group-hover:text-muted-foreground transition-colors shrink-0 self-center" />
           </button>
         </div>
 
         <div className="mt-auto">
-          <button
-            onClick={onNewItem}
-            className="w-full py-2.5 px-4 rounded-md border border-gray-200 text-sm font-medium text-gray-600 hover:bg-gray-50 hover:border-gray-300 transition-colors flex items-center justify-center gap-2"
-          >
+          <Button variant="outline" onClick={onNewItem} className="w-full">
             <Plus className="w-3.5 h-3.5" />
             {isSGTM ? 'New Container' : 'New Gateway'}
-          </button>
+          </Button>
         </div>
       </div>
     </div>
@@ -447,17 +433,17 @@ const SIGNALS_PRESETS: { label: string; status: SetupStatus; state: SignalsState
   {
     label: 'In progress',
     status: 'in-progress',
-    state: { status: 'in-progress', currentStep: 1, maxStepReached: 1, subStep: 'domain', gatewayName: 'Meta Production Gateway', email: 'user@example.com', location: 'europe', pixelId: '1234567890', accessToken: 'EAABwzLixnjY...', domain: '', subdomain: '' },
+    state: { status: 'in-progress', currentStep: 2, maxStepReached: 2, subStep: 'domain', gatewayName: 'Meta Production Gateway', email: 'user@example.com', location: 'europe', pixelId: '1234567890', accessToken: 'EAABwzLixnjY...', domain: '', subdomain: '' },
   },
   {
     label: 'Just completed',
     status: 'completed',
-    state: { status: 'completed', currentStep: 2, maxStepReached: 3, subStep: 'dns', gatewayName: 'Meta Production Gateway', email: 'user@example.com', location: 'europe', pixelId: '1234567890', accessToken: 'EAABwzLixnjY...', domain: 'example.com', subdomain: 'signals' },
+    state: { status: 'completed', currentStep: 3, maxStepReached: 4, subStep: 'dns', gatewayName: 'Meta Production Gateway', email: 'user@example.com', location: 'europe', pixelId: '1234567890', accessToken: 'EAABwzLixnjY...', domain: 'example.com', subdomain: 'signals' },
   },
   {
     label: 'Your services',
     status: 'returning',
-    state: { status: 'returning', currentStep: 2, maxStepReached: 3, subStep: 'dns', gatewayName: 'Meta Production Gateway', email: 'user@example.com', location: 'europe', pixelId: '1234567890', accessToken: 'EAABwzLixnjY...', domain: 'example.com', subdomain: 'signals' },
+    state: { status: 'returning', currentStep: 3, maxStepReached: 4, subStep: 'dns', gatewayName: 'Meta Production Gateway', email: 'user@example.com', location: 'europe', pixelId: '1234567890', accessToken: 'EAABwzLixnjY...', domain: 'example.com', subdomain: 'signals' },
   },
 ];
 
@@ -477,10 +463,10 @@ function DevSwitcher({
         <motion.div
           initial={{ opacity: 0, y: 8, scale: 0.97 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          className="bg-white border border-gray-200 rounded-xl shadow-xl p-4 w-60 space-y-4"
+          className="bg-card border border-border rounded-xl shadow-xl p-4 w-60 space-y-4"
         >
           <div>
-            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">sGTM Container</p>
+            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-2">sGTM Container</p>
             <div className="grid grid-cols-2 gap-1.5">
               {SGTM_PRESETS.map(preset => (
                 <button
@@ -488,7 +474,7 @@ function DevSwitcher({
                   onClick={() => onSetSGTMState(preset.state)}
                   className={cn(
                     'px-2 py-1.5 rounded-md text-xs font-medium transition-colors text-left',
-                    sgtm.status === preset.status ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    sgtm.status === preset.status ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-accent'
                   )}
                 >
                   {preset.label}
@@ -496,8 +482,8 @@ function DevSwitcher({
               ))}
             </div>
           </div>
-          <div className="border-t border-gray-100 pt-4">
-            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Signals Gateway</p>
+          <div className="border-t border-border pt-4">
+            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-2">Signals Gateway</p>
             <div className="grid grid-cols-2 gap-1.5">
               {SIGNALS_PRESETS.map(preset => (
                 <button
@@ -505,7 +491,7 @@ function DevSwitcher({
                   onClick={() => onSetSignalsState(preset.state)}
                   className={cn(
                     'px-2 py-1.5 rounded-md text-xs font-medium transition-colors text-left',
-                    signals.status === preset.status ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    signals.status === preset.status ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-accent'
                   )}
                 >
                   {preset.label}
@@ -517,7 +503,7 @@ function DevSwitcher({
       )}
       <button
         onClick={() => setIsOpen(v => !v)}
-        className="bg-gray-900 text-white px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-lg hover:bg-black transition-colors"
+        className="bg-primary text-primary-foreground px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-lg hover:bg-primary/90 transition-colors"
       >
         Dev Tools
         {isOpen ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}

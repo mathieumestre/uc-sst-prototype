@@ -15,7 +15,7 @@ export interface SignalsState {
   status: SetupStatus;
   currentStep: number;
   maxStepReached: number;
-  subStep: 'domain' | 'dns';
+  subStep: 'pixel' | 'token' | 'domain' | 'dns';
   gatewayName: string;
   email: string;
   location: 'europe' | 'north-america';
