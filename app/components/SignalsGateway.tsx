@@ -21,7 +21,7 @@ export const SignalsGateway: React.FC<SignalsGatewayProps> = ({ state, onStartSe
       <header className="flex justify-between items-start">
         <div>
           <h1 className="text-xl font-semibold text-foreground mb-1">Signals Gateways</h1>
-          <p className="text-sm text-muted-foreground leading-relaxed">
+          <p className="text-sm text-foreground leading-relaxed">
             The fastest way to implement server-side event forwarding for platforms like Meta Conversions API.
           </p>
         </div>
@@ -54,8 +54,8 @@ export const SignalsGateway: React.FC<SignalsGatewayProps> = ({ state, onStartSe
                 <td className="px-5 py-4">
                   <Badge variant="success" size="sm">Active</Badge>
                 </td>
-                <td className="px-5 py-4 text-sm text-muted-foreground">Meta (CAPI)</td>
-                <td className="px-5 py-4 text-sm text-muted-foreground">Mar 24, 2026</td>
+                <td className="px-5 py-4 text-sm text-foreground">Meta (CAPI)</td>
+                <td className="px-5 py-4 text-sm text-foreground">Mar 24, 2026</td>
                 <td className="px-5 py-4 text-right">
                   <button className="text-muted-foreground font-medium text-sm inline-flex items-center gap-1.5 group-hover:text-foreground transition-colors">
                     Manage <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
@@ -67,8 +67,8 @@ export const SignalsGateway: React.FC<SignalsGatewayProps> = ({ state, onStartSe
                 <td className="px-5 py-4">
                   <Badge variant="warning" size="sm">No domain</Badge>
                 </td>
-                <td className="px-5 py-4 text-sm text-muted-foreground">Meta (CAPI)</td>
-                <td className="px-5 py-4 text-sm text-muted-foreground">Mar 18, 2026</td>
+                <td className="px-5 py-4 text-sm text-foreground">Meta (CAPI)</td>
+                <td className="px-5 py-4 text-sm text-foreground">Mar 18, 2026</td>
                 <td className="px-5 py-4 text-right">
                   <button className="text-muted-foreground font-medium text-sm inline-flex items-center gap-1.5 group-hover:text-foreground transition-colors">
                     Manage <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
@@ -103,7 +103,7 @@ export const SignalsGateway: React.FC<SignalsGatewayProps> = ({ state, onStartSe
             </div>
             <div>
               <h3 className="text-sm font-semibold text-foreground">Resume Gateway Setup</h3>
-              <p className="text-xs text-muted-foreground mt-0.5">
+              <p className="text-xs text-foreground mt-0.5">
                 Step {state.currentStep + 1} of 4:{' '}
                 {state.currentStep === 0
                   ? 'Gateway Info'
@@ -131,14 +131,14 @@ export const SignalsGateway: React.FC<SignalsGatewayProps> = ({ state, onStartSe
               </div>
               <h3 className="text-base font-semibold text-foreground">About Signals Gateway</h3>
             </div>
-            <p className="text-sm text-muted-foreground leading-relaxed">
+            <p className="text-sm text-foreground leading-relaxed">
               Signals Gateway is a streamlined solution for server-side event forwarding. It automatically maps your website
               events to platform-specific APIs like Meta Conversions API, bypassing browser limitations without the need for
               a full sGTM container.
             </p>
             <div className="pt-4 border-t border-border">
               <h4 className="text-sm font-semibold text-foreground mb-1.5">No manual tagging required</h4>
-              <p className="text-sm text-muted-foreground leading-relaxed">
+              <p className="text-sm text-foreground leading-relaxed">
                 It&apos;s a self-served integration that handles infrastructure and data mapping automatically. You don&apos;t need to
                 write custom code or manage complex server configurations.
               </p>
@@ -169,7 +169,7 @@ export const SignalsGateway: React.FC<SignalsGatewayProps> = ({ state, onStartSe
                 <benefit.icon className="w-4 h-4 shrink-0 mt-0.5 text-muted-foreground" />
                 <div>
                   <h4 className="text-sm font-medium text-foreground">{benefit.title}</h4>
-                  <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{benefit.desc}</p>
+                  <p className="text-xs text-foreground mt-0.5 leading-relaxed">{benefit.desc}</p>
                 </div>
               </li>
             ))}

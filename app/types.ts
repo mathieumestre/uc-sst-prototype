@@ -1,4 +1,4 @@
-export type SetupStatus = 'idle' | 'in-progress' | 'congrats' | 'completed' | 'returning';
+export type SetupStatus = 'idle' | 'in-progress' | 'congrats' | 'completed' | 'skipped' | 'returning';
 
 export interface SGTMState {
   status: SetupStatus;

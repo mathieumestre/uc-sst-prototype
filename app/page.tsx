@@ -15,6 +15,7 @@ export default function Home() {
   const [isWizardOpen, setIsWizardOpen] = useState(false);
   const [wizardType, setWizardType] = useState<'sgtm' | 'signals'>('sgtm');
   const [sgtmDetailContainer, setSgtmDetailContainer] = useState<string | null>(null);
+  const [sgtmPreselectId, setSgtmPreselectId] = useState<'active' | 'staging' | null>(null);
 
   const [sgtmState, setSgtmState] = useState<SGTMState>({
     status: 'idle',
@@ -97,13 +98,11 @@ export default function Home() {
   const handleUpdateSGTM = (updates: Partial<SGTMState>) => {
     setSgtmState((prev) => {
       const newState = { ...prev, ...updates };
-      if (updates.currentStep !== undefined) {
+      if (updates.currentStep !== undefined && updates.maxStepReached === undefined) {
         newState.maxStepReached = Math.max(prev.maxStepReached, updates.currentStep);
       }
-      if (updates.status === 'completed') {
-        setIsWizardOpen(false);
-        setActiveTab('overview');
-      }
+      // Do not auto-close on completion — the success screen renders inside the wizard.
+      // The modal closes when the user clicks "Done" (onClose).
       return newState;
     });
   };
@@ -156,6 +155,7 @@ export default function Home() {
             onOpenStep={handleOpenStep}
             onViewContainer={() => setActiveTab('sgtm')}
             onViewSignals={() => setActiveTab('signals')}
+            onViewContainerDetail={(id) => { setSgtmPreselectId(id); setActiveTab('sgtm'); }}
             onSetSGTMState={setSgtmState}
             onSetSignalsState={setSignalsState}
           />
@@ -167,6 +167,8 @@ export default function Home() {
             onStartSetup={handleStartSGTM}
             onViewSignals={() => setActiveTab('signals')}
             onSelectContainer={setSgtmDetailContainer}
+            preselectId={sgtmPreselectId}
+            onPreselectConsumed={() => setSgtmPreselectId(null)}
           />
         )}
         {activeTab === 'signals' && (
@@ -202,7 +204,12 @@ export default function Home() {
             type={wizardType}
             sgtmState={sgtmState}
             signalsState={signalsState}
-            onClose={() => setIsWizardOpen(false)}
+            onClose={() => {
+              setIsWizardOpen(false);
+              if (wizardType === 'sgtm' && (sgtmState.status === 'completed' || sgtmState.status === 'skipped')) {
+                setActiveTab('overview');
+              }
+            }}
             onUpdateSGTM={handleUpdateSGTM}
             onUpdateSignals={handleUpdateSignals}
           />

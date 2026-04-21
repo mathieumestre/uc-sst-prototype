@@ -1,7 +1,7 @@
 'use client';
 
 import {
-  X, Check, CheckCircle2, Play, Copy, ArrowRight, Box, Share2,
+  X, Check, CheckCircle2, Play, Copy, ArrowRight, ExternalLink, Box, Share2,
   PartyPopper, Monitor, Server, Info,
 } from 'lucide-react';
 import { cn } from '../lib/utils';
@@ -29,6 +29,9 @@ interface NavConfig {
   back?: () => void;
   next?: () => void;
   nextLabel?: string;
+  nextVariant?: 'default' | 'outline' | 'ghost';
+  extra?: () => void;
+  extraLabel?: string;
   showExtraLinks?: boolean;
 }
 
@@ -65,8 +68,10 @@ function getNavConfig(
     if (s.currentStep === 2) {
       return {
         back: () => u({ currentStep: 1, subStep: 'dns' }),
-        next: () => u({ status: 'completed' }),
-        nextLabel: 'Finalize setup',
+        next: () => u({ status: 'completed', maxStepReached: 3, currentStep: 3 }),
+        nextLabel: 'Mark as done',
+        extra: () => u({ status: 'skipped', maxStepReached: 2, currentStep: 3 }),
+        extraLabel: 'Skip for now',
       };
     }
   } else {
@@ -133,11 +138,17 @@ export function SetupWizard({
   const state = isSGTM ? sgtmState : signalsState;
   const currentStep = state.currentStep;
 
+  const showSuccessScreen = isSGTM && (
+    sgtmState.status === 'completed' ||
+    (sgtmState.status === 'skipped' && sgtmState.currentStep === 3)
+  );
+
   const sgtmSteps = ['Setup your container', 'Create your custom domain', 'Configure your GTM container'];
   const signalsSteps = ['Gateway Info', 'Meta Connection', 'Custom Domain', 'Finalize Setup'];
   const steps = isSGTM ? sgtmSteps : signalsSteps;
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const nav = getNavConfig(type, sgtmState, signalsState, onUpdateSGTM, onUpdateSignals);
 
   useEffect(() => {
@@ -145,6 +156,29 @@ export function SetupWizard({
       scrollContainerRef.current.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }, [currentStep]);
+
+  const handleOpenGTM = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const video = videoRef.current;
+    if (video) {
+      video.requestPictureInPicture()
+        .then(() => window.open('https://tagmanager.google.com', '_blank'))
+        .catch(() => window.open('https://tagmanager.google.com', '_blank'));
+    } else {
+      window.open('https://tagmanager.google.com', '_blank');
+    }
+  };
+
+  // Seek the tutorial video whenever the sGTM step changes
+  useEffect(() => {
+    if (!isSGTM) return;
+    const timestamps = [0, 3, 7];
+    const ts = timestamps[sgtmState.currentStep] ?? 0;
+    const video = videoRef.current;
+    if (!video) return;
+    video.currentTime = ts;
+    video.play().catch(() => {});
+  }, [sgtmState.currentStep, isSGTM]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
@@ -185,7 +219,7 @@ export function SetupWizard({
         {/* Body: left sidebar + right content (scroll areas only) */}
         <div className="flex flex-1 min-h-0 overflow-hidden">
 
-          {/* LEFT SIDEBAR — step nav only */}
+          {/* LEFT SIDEBAR */}
           <div className="w-64 border-r border-border bg-muted/50 overflow-y-auto shrink-0">
             <nav className="px-6 py-8 space-y-5">
               {steps.map((step, idx) => {
@@ -197,9 +231,12 @@ export function SetupWizard({
                   <button
                     key={idx}
                     onClick={() => {
-                      if (!isPending) {
-                        if (isSGTM) onUpdateSGTM({ currentStep: idx });
-                        else onUpdateSignals({ currentStep: idx });
+                      if (!isPending && !(isSGTM && sgtmState.status === 'completed')) {
+                        if (isSGTM) {
+                          onUpdateSGTM({ currentStep: idx });
+                        } else {
+                          onUpdateSignals({ currentStep: idx });
+                        }
                       }
                     }}
                     disabled={isPending}
@@ -240,41 +277,72 @@ export function SetupWizard({
                 );
               })}
             </nav>
+
+            <div className={cn('px-4 pb-4', (!isSGTM || showSuccessScreen) && 'hidden')}>
+              <p className="text-xs font-medium text-muted-foreground mb-2 px-2">Tutorial</p>
+              <video
+                ref={videoRef}
+                src="https://www.w3schools.com/html/mov_bbb.mp4"
+                className="w-full aspect-video rounded-md"
+                width="100%"
+                controls
+                muted
+                playsInline
+                preload="auto"
+              />
+            </div>
           </div>
 
           {/* RIGHT — scrollable content only */}
-          <div ref={scrollContainerRef} className="flex-1 overflow-y-auto bg-card px-10 pt-8">
-            <div className="max-w-3xl mx-auto pb-8">
-              {isSGTM ? (
-                <SGTMStepContent state={sgtmState} onUpdate={onUpdateSGTM} />
-              ) : (
-                <SignalsStepContent state={signalsState} onUpdate={onUpdateSignals} />
-              )}
-            </div>
+          <div ref={scrollContainerRef} className="flex-1 overflow-y-auto bg-card">
+            {showSuccessScreen ? (
+              <SGTMSuccessScreen gtmConfigured={sgtmState.status === 'completed'} />
+            ) : (
+              <div className="max-w-3xl mx-auto px-10 pt-8 pb-8">
+                {isSGTM ? (
+                  <SGTMStepContent state={sgtmState} onUpdate={onUpdateSGTM} onOpenGTM={handleOpenGTM} />
+                ) : (
+                  <SignalsStepContent state={signalsState} onUpdate={onUpdateSignals} />
+                )}
+              </div>
+            )}
           </div>
         </div>
 
-        {/* BOTTOM STRIP — single border-t spans full width, guarantees divider alignment */}
-        <div className="shrink-0 flex border-t border-border">
-          {/* Left: need help */}
-          <div className="w-64 border-r border-border bg-muted/50 px-6 py-4 shrink-0 flex items-center">
+        {/* BOTTOM STRIP */}
+        <div className="shrink-0 flex">
+          {/* Left: sidebar footer — lives here so it's always at the visual bottom of the sidebar column */}
+          <div className="w-64 border-r border-border bg-muted/50 shrink-0 px-6 py-5 space-y-3">
+            {isSGTM && (
+              <a href="#" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors">
+                GTM setup guide
+                <ExternalLink className="w-3 h-3 shrink-0" />
+              </a>
+            )}
             <p className="text-xs text-muted-foreground">
               Need help?{' '}
-              <a href="#" className="text-foreground/70 font-medium hover:text-foreground transition-colors underline-offset-2 hover:underline">
-                Contact us
-              </a>
+              <a href="#" className="hover:text-foreground transition-colors">Contact us</a>
             </p>
           </div>
           {/* Right: nav buttons */}
-          <div className="flex-1 bg-card px-10 py-4 flex items-center justify-between">
+          <div className="flex-1 bg-card px-10 py-4 flex items-center justify-between border-t border-border">
             <div>
-              {nav.back && (
+              {!showSuccessScreen && nav.back && (
                 <Button variant="ghost" onClick={nav.back}>← Back</Button>
               )}
             </div>
-            <div className="flex items-center gap-5">
-              {nav.next && (
-                <Button onClick={nav.next}>{nav.nextLabel}</Button>
+            <div className="flex items-center gap-3">
+              {showSuccessScreen ? (
+                <Button onClick={onClose}>Done</Button>
+              ) : (
+                <>
+                  {nav.extra && (
+                    <Button variant="outline" onClick={nav.extra}>{nav.extraLabel}</Button>
+                  )}
+                  {nav.next && (
+                    <Button variant={nav.nextVariant ?? 'default'} onClick={nav.next}>{nav.nextLabel}</Button>
+                  )}
+                </>
               )}
             </div>
           </div>
@@ -394,7 +462,7 @@ function ConfettiBurst() {
 // sGTM step content
 // ------------------------------------------------------------
 
-function SGTMStepContent({ state, onUpdate }: { state: SGTMState; onUpdate: (s: Partial<SGTMState>) => void }) {
+function SGTMStepContent({ state, onUpdate, onOpenGTM }: { state: SGTMState; onUpdate: (s: Partial<SGTMState>) => void; onOpenGTM: (e: React.MouseEvent) => void }) {
   const { currentStep, subStep } = state;
   const [showEmailDraft, setShowEmailDraft] = useState(false);
 
@@ -403,12 +471,12 @@ function SGTMStepContent({ state, onUpdate }: { state: SGTMState; onUpdate: (s: 
       <div className="space-y-8">
         <div>
           <h3 className="text-xl font-semibold text-foreground mb-1">Set up your container</h3>
-          <p className="text-sm text-muted-foreground">Connect your Google Tag Manager server container to our infrastructure.</p>
+          <p className="text-sm text-foreground">Connect your Google Tag Manager server container to our infrastructure.</p>
         </div>
 
         <div className="space-y-6">
-          <ol className="space-y-3 text-sm text-muted-foreground list-decimal list-inside leading-relaxed">
-            <li>Go to <span className="text-foreground font-medium">tagmanager.google.com</span> and create or open your GTM account.</li>
+          <ol className="space-y-3 text-sm text-foreground list-decimal list-inside leading-relaxed">
+            <li>Go to <a href="https://tagmanager.google.com" onClick={onOpenGTM} className="text-foreground font-medium underline underline-offset-2 hover:opacity-70 transition-opacity">tagmanager.google.com</a> and create or open your GTM account.</li>
             <li>Create a new container — select <span className="font-semibold text-foreground">"Server"</span> as the container type.</li>
             <li>Go to: <span className="font-semibold text-foreground">Admin → Container Settings → Set up tagging server → Manually provision tagging server</span>.</li>
             <li>Copy the Container Config string (looks like <span className="font-mono text-xs bg-muted px-1 rounded">aWQ9R1RNLVBWQ...</span>) and paste it below.</li>
@@ -442,7 +510,6 @@ function SGTMStepContent({ state, onUpdate }: { state: SGTMState; onUpdate: (s: 
             />
           </div>
 
-          <div className="w-72"><VideoPlaceholder title="How to get your Container Config" /></div>
         </div>
       </div>
     );
@@ -461,7 +528,7 @@ function SGTMStepContent({ state, onUpdate }: { state: SGTMState; onUpdate: (s: 
               </Badge>
             )}
           </div>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-foreground">
             {subStep === 'domain'
               ? 'Custom domains allow you to proxy gtm.js and tracking events through your own domain.'
               : 'Add these DNS records at your domain provider to point your subdomain to Usercentrics infrastructure.'}
@@ -470,7 +537,7 @@ function SGTMStepContent({ state, onUpdate }: { state: SGTMState; onUpdate: (s: 
 
         {subStep === 'domain' ? (
           <div className="space-y-6">
-            <ol className="space-y-3 text-sm text-muted-foreground list-decimal list-inside leading-relaxed">
+            <ol className="space-y-3 text-sm text-foreground list-decimal list-inside leading-relaxed">
               <li>Enter your root domain — e.g. <span className="font-medium text-foreground">example.com</span>.</li>
               <li>Enter a dedicated subdomain — e.g. <span className="font-medium text-foreground">tagging</span> (resulting in tagging.example.com).</li>
               <li>Click Next — we'll generate the DNS records you need.</li>
@@ -521,11 +588,10 @@ function SGTMStepContent({ state, onUpdate }: { state: SGTMState; onUpdate: (s: 
               </select>
             </div>
 
-            <div className="w-72"><VideoPlaceholder title="How to configure your custom domain" /></div>
           </div>
         ) : (
           <div className="space-y-6">
-            <ol className="space-y-2 text-sm text-muted-foreground list-decimal list-inside leading-relaxed">
+            <ol className="space-y-2 text-sm text-foreground list-decimal list-inside leading-relaxed">
               <li>Log in to your <strong className="text-foreground font-semibold">domain provider</strong> (<strong className="text-foreground font-semibold">GoDaddy</strong>, <strong className="text-foreground font-semibold">Namecheap</strong>, <strong className="text-foreground font-semibold">Cloudflare</strong>, etc.).</li>
               <li>Navigate to <strong className="text-foreground font-semibold">DNS management</strong> settings.</li>
               <li>Add the record — copy the <strong className="text-foreground font-semibold">Host</strong> and <strong className="text-foreground font-semibold">Value</strong> exactly as shown, then save your changes.</li>
@@ -544,13 +610,13 @@ function SGTMStepContent({ state, onUpdate }: { state: SGTMState; onUpdate: (s: 
                   <tbody className="divide-y divide-border">
                     <tr>
                       <td className="px-4 py-3.5 text-xs font-bold text-foreground">A</td>
-                      <td className="px-4 py-3.5 text-xs text-muted-foreground">
+                      <td className="px-4 py-3.5 text-xs text-foreground">
                         <span className="flex items-center gap-2">
                           {state.subdomain || '[subdomain]'}.{state.domain || 'example.com'}
                           <CopyButton value={`${state.subdomain || '[subdomain]'}.${state.domain || 'example.com'}`} iconOnly />
                         </span>
                       </td>
-                      <td className="px-4 py-3.5 font-mono text-xs text-muted-foreground">
+                      <td className="px-4 py-3.5 font-mono text-xs text-foreground">
                         <span className="flex items-center gap-2">
                           34.107.164.5
                           <CopyButton value="34.107.164.5" iconOnly />
@@ -612,7 +678,6 @@ function SGTMStepContent({ state, onUpdate }: { state: SGTMState; onUpdate: (s: 
               </AnimatePresence>
             </div>
 
-            <div className="w-72"><VideoPlaceholder title="How to configure DNS records" /></div>
           </div>
         )}
       </div>
@@ -620,52 +685,90 @@ function SGTMStepContent({ state, onUpdate }: { state: SGTMState; onUpdate: (s: 
   }
 
   if (currentStep === 2) {
-    return <SGTMGTMContainersStep state={state} />;
+    return <SGTMGTMContainersStep onOpenGTM={onOpenGTM} />;
   }
 
   return null;
 }
 
-function SGTMGTMContainersStep({ state }: { state: SGTMState }) {
+function SGTMGTMContainersStep({ onOpenGTM }: { onOpenGTM: (e: React.MouseEvent) => void }) {
+  return (
+    <div className="space-y-8">
+      <div>
+        <h3 className="text-xl font-semibold text-foreground mb-1">Configure your GTM container</h3>
+        <p className="text-sm text-foreground leading-relaxed">
+          You're almost there! To start sending data, configure both your server-side and client-side GTM containers to work with your new sGTM endpoint.
+        </p>
+      </div>
+
+      <div className="space-y-3">
+        <a
+          href="https://tagmanager.google.com"
+          onClick={onOpenGTM}
+          className="flex items-center gap-4 p-4 rounded-lg border border-border bg-card hover:bg-muted/50 transition-colors group"
+        >
+          <div className="w-8 h-8 rounded-md bg-muted border border-border flex items-center justify-center shrink-0">
+            <Server className="w-4 h-4 text-muted-foreground" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-semibold text-foreground mb-0.5">Server-side configuration</p>
+            <p className="text-sm text-foreground leading-relaxed">In your GTM server container, update the tagging server URL to point to your custom domain.</p>
+          </div>
+          <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0 group-hover:text-foreground transition-colors" />
+        </a>
+
+        <a
+          href="https://tagmanager.google.com"
+          onClick={onOpenGTM}
+          className="flex items-center gap-4 p-4 rounded-lg border border-border bg-card hover:bg-muted/50 transition-colors group"
+        >
+          <div className="w-8 h-8 rounded-md bg-muted border border-border flex items-center justify-center shrink-0">
+            <Monitor className="w-4 h-4 text-muted-foreground" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-semibold text-foreground mb-0.5">Client-side configuration</p>
+            <p className="text-sm text-foreground leading-relaxed">Update your web GTM container to route tag requests through your server container URL.</p>
+          </div>
+          <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0 group-hover:text-foreground transition-colors" />
+        </a>
+
+        <p className="text-xs text-muted-foreground pt-1">
+          You can skip this step for now and complete this anytime from the container page.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function SGTMSuccessScreen({ gtmConfigured }: { gtmConfigured: boolean }) {
   const [showConfetti, setShowConfetti] = useState(false);
 
   useEffect(() => {
-    if (!confettiHasPlayed) {
+    if (gtmConfigured && !confettiHasPlayed) {
       confettiHasPlayed = true;
       setShowConfetti(true);
     }
-  }, []);
+  }, [gtmConfigured]);
 
   return (
-    <div className="space-y-5">
+    <div className="min-h-full flex flex-col items-center justify-center text-center px-10 py-16">
       {showConfetti && <ConfettiBurst />}
-
-      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-        <div className="flex items-center gap-3 mb-1.5">
-          <div className="w-10 h-10 rounded-lg bg-success border border-success-border flex items-center justify-center text-success-icon shrink-0">
-            <PartyPopper className="w-4.5 h-4.5" />
-          </div>
-          <h3 className="text-xl font-semibold text-foreground">Congratulations! Your container is ready</h3>
+      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
+        <div className={cn(
+          'w-12 h-12 rounded-xl border flex items-center justify-center mx-auto',
+          gtmConfigured ? 'bg-success border-success-border text-success-icon' : 'bg-muted border-border text-muted-foreground'
+        )}>
+          <PartyPopper className="w-5 h-5" />
         </div>
-        <p className="text-sm text-muted-foreground leading-relaxed">Your tagging container is deployed and ready to receive data. Watch the videos below to connect your GTM containers — or skip this for now and complete it any time from your container page.</p>
+        <h3 className="text-xl font-semibold text-foreground">
+          {gtmConfigured ? 'Your container is ready!' : 'Your container was created successfully!'}
+        </h3>
+        <p className="text-sm text-foreground leading-relaxed max-w-[26rem] mx-auto">
+          {gtmConfigured
+            ? 'Your sGTM container is live and your GTM configuration is complete. Your server-side tracking is ready to start sending data.'
+            : 'Your sGTM container is live, but you still need to configure your GTM containers before data starts flowing. You can complete this anytime from the overview or container page.'}
+        </p>
       </motion.div>
-
-      <h4 className="text-base font-semibold text-foreground">Connect your GTM containers</h4>
-
-      {/* Side-by-side video thumbnails */}
-      <div className="flex gap-4">
-        <div className="w-72 shrink-0"><VideoPlaceholder title="How to configure your web container" /></div>
-        <div className="w-72 shrink-0"><VideoPlaceholder title="How to configure your server container" /></div>
-      </div>
-
-      <a
-        href="https://usercentrics.com/docs/sst/sgtm/get-started/"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-      >
-        Need more detail? View the full GTM setup guide →
-      </a>
     </div>
   );
 }

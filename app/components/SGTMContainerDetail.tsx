@@ -1,11 +1,11 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ArrowLeft, MapPin, Globe, Box, Copy, Check, AlertTriangle, ArrowRight } from 'lucide-react';
+import { ArrowLeft, MapPin, Globe, Box, Copy, Check, AlertTriangle, ArrowRight, Loader2, Info, X } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { AnimatePresence } from 'motion/react';
 import { GTMConfigModal } from './GTMConfigModal';
-import { Badge, Button } from '@usercentrics/ui';
+import { Badge, Button, toast } from '@usercentrics/ui';
 
 export interface ContainerData {
   id: string;
@@ -13,8 +13,9 @@ export interface ContainerData {
   config: string;
   location: string;
   domain: string;
-  status: 'active' | 'no-data';
+  status: 'active' | 'no-data' | 'checking';
   created: string;
+  usage?: number;
 }
 
 interface SGTMContainerDetailProps {
@@ -48,7 +49,48 @@ function CopyField({ value, mono = true }: { value: string; mono?: boolean }) {
 
 export function SGTMContainerDetail({ container, onBack }: SGTMContainerDetailProps) {
   const [showGTMModal, setShowGTMModal] = useState(false);
+  const [gtmStatus, setGtmStatus] = useState<'checking' | 'active' | null>(null);
   const endpoint = `https://${container.domain}`;
+  const effectiveStatus = gtmStatus ?? container.status;
+
+  const handleMarkConfigured = () => {
+    setShowGTMModal(false);
+    setGtmStatus('checking');
+    toast.custom((t) => (
+      <div className="flex items-start gap-3 bg-card border border-border rounded-xl p-4 shadow-lg w-96">
+        <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-semibold text-foreground">Verifying your GTM configuration</p>
+          <p className="text-sm text-muted-foreground mt-1 leading-relaxed">We're checking that your containers are connected. This usually takes a few minutes — your status will update automatically.</p>
+        </div>
+        <button
+          onClick={() => toast.dismiss(t)}
+          className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0"
+        >
+          <X className="w-3.5 h-3.5" />
+        </button>
+      </div>
+    ), { duration: 5000 });
+
+    setTimeout(() => {
+      setGtmStatus('active');
+      toast.custom((t) => (
+        <div className="flex items-start gap-3 bg-card border border-border rounded-xl p-4 shadow-lg w-96">
+          <Check className="w-4 h-4 text-success-icon shrink-0 mt-0.5" />
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-semibold text-foreground">GTM configuration verified</p>
+            <p className="text-sm text-muted-foreground mt-1 leading-relaxed">Your containers are connected and sending data. Your container status has been updated.</p>
+          </div>
+          <button
+            onClick={() => toast.dismiss(t)}
+            className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      ), { duration: 5000 });
+    }, 5000);
+  };
 
   return (
     <>
@@ -79,9 +121,14 @@ export function SGTMContainerDetail({ container, onBack }: SGTMContainerDetailPr
         <div className="grid grid-cols-3 gap-4">
           <div className="bg-card rounded-lg border border-border p-4">
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Container status</p>
-            <Badge variant={container.status === 'active' ? 'success' : 'warning'} size="sm">
-              {container.status === 'active' ? 'Active' : 'No data received'}
-            </Badge>
+            {effectiveStatus === 'active' && <Badge variant="success" size="sm">Active</Badge>}
+            {effectiveStatus === 'no-data' && <Badge variant="warning" size="sm">No data received</Badge>}
+            {effectiveStatus === 'checking' && (
+              <Badge variant="secondary" size="sm" className="gap-1">
+                <Loader2 className="w-3 h-3 animate-spin" />
+                Checking…
+              </Badge>
+            )}
           </div>
           <div className="bg-card rounded-lg border border-border p-4">
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Domain</p>
@@ -100,7 +147,7 @@ export function SGTMContainerDetail({ container, onBack }: SGTMContainerDetailPr
         </div>
 
         {/* No data received banner */}
-        {container.status === 'no-data' && (
+        {effectiveStatus === 'no-data' && (
           <div className="bg-warning border border-warning-border rounded-lg px-5 py-4 flex items-start justify-between gap-4">
             <div className="flex items-start gap-3">
               <AlertTriangle className="w-4 h-4 text-warning-icon shrink-0 mt-0.5" />
@@ -146,7 +193,7 @@ export function SGTMContainerDetail({ container, onBack }: SGTMContainerDetailPr
 
       <AnimatePresence>
         {showGTMModal && (
-          <GTMConfigModal endpoint={endpoint} onClose={() => setShowGTMModal(false)} />
+          <GTMConfigModal endpoint={endpoint} onClose={() => setShowGTMModal(false)} onMarkConfigured={handleMarkConfigured} />
         )}
       </AnimatePresence>
     </>

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Box, CheckCircle2, Shield, Zap, ExternalLink, Plus, ArrowRight, Play } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { SGTMState } from '../types';
@@ -12,21 +12,24 @@ interface SGTMContainersProps {
   onStartSetup: () => void;
   onViewSignals: () => void;
   onSelectContainer?: (name: string | null) => void;
+  preselectId?: 'active' | 'staging' | null;
+  onPreselectConsumed?: () => void;
 }
 
-export const SGTMContainers: React.FC<SGTMContainersProps> = ({ state, onStartSetup, onViewSignals, onSelectContainer }) => {
-  const hasItems = state.status === 'completed' || state.status === 'returning';
+export const SGTMContainers: React.FC<SGTMContainersProps> = ({ state, onStartSetup, onViewSignals, onSelectContainer, preselectId, onPreselectConsumed }) => {
+  const hasItems = state.status === 'completed' || state.status === 'skipped' || state.status === 'returning';
   const isInProgress = state.status === 'in-progress';
   const [selectedContainer, setSelectedContainer] = useState<ContainerData | null>(null);
 
   const activeContainer: ContainerData = {
     id: 'active',
-    name: state.containerName || 'Production Container',
+    name: state.containerName || 'My sGTM Container',
     config: state.containerConfig || 'aWQ9R1RNLVBWQ...',
     location: 'Europe (Frankfurt)',
     domain: `${state.subdomain || 'tagging'}.${state.domain || 'example.com'}`,
-    status: 'active',
+    status: state.status === 'skipped' ? 'no-data' : 'active',
     created: 'Mar 24, 2026',
+    usage: state.status === 'skipped' ? 0 : 67,
   };
 
   const stagingContainer: ContainerData = {
@@ -37,7 +40,17 @@ export const SGTMContainers: React.FC<SGTMContainersProps> = ({ state, onStartSe
     domain: 'tagging.staging.com',
     status: 'no-data',
     created: 'Mar 18, 2026',
+    usage: 0,
   };
+
+  useEffect(() => {
+    if (!preselectId) return;
+    const target = preselectId === 'active' ? activeContainer : stagingContainer;
+    setSelectedContainer(target);
+    onSelectContainer?.(target.name);
+    onPreselectConsumed?.();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [preselectId]);
 
   const handleManage = (container: ContainerData) => {
     setSelectedContainer(container);
@@ -59,7 +72,7 @@ export const SGTMContainers: React.FC<SGTMContainersProps> = ({ state, onStartSe
       <header className="flex justify-between items-start">
         <div>
           <h1 className="text-xl font-semibold text-foreground mb-1">sGTM Containers</h1>
-          <p className="text-sm text-muted-foreground leading-relaxed">
+          <p className="text-sm text-foreground leading-relaxed">
             Full server-side tag management with complete control over your tracking infrastructure.
           </p>
         </div>
@@ -81,11 +94,12 @@ export const SGTMContainers: React.FC<SGTMContainersProps> = ({ state, onStartSe
                 <th className="px-5 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Status</th>
                 <th className="px-5 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Domain</th>
                 <th className="px-5 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Created</th>
+                <th className="px-5 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Usage</th>
                 <th className="px-5 py-3"></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {[activeContainer, stagingContainer].map((container) => (
+              {(state.status === 'returning' ? [activeContainer, stagingContainer] : [activeContainer]).map((container) => (
                 <tr key={container.id} className="hover:bg-accent/50 transition-colors cursor-pointer group">
                   <td className="px-5 py-4 text-sm font-medium text-foreground">{container.name}</td>
                   <td className="px-5 py-4">
@@ -93,8 +107,19 @@ export const SGTMContainers: React.FC<SGTMContainersProps> = ({ state, onStartSe
                       {container.status === 'active' ? 'Active' : 'No data received'}
                     </Badge>
                   </td>
-                  <td className="px-5 py-4 text-sm text-muted-foreground">{container.domain}</td>
-                  <td className="px-5 py-4 text-sm text-muted-foreground">{container.created}</td>
+                  <td className="px-5 py-4 text-sm text-foreground">{container.domain}</td>
+                  <td className="px-5 py-4 text-sm text-foreground">{container.created}</td>
+                  <td className="px-5 py-4">
+                    <div className="flex items-center gap-2">
+                      <div className="w-16 h-1.5 bg-border rounded-full overflow-hidden">
+                        <div
+                          className={cn('h-full rounded-full', container.usage ? 'bg-primary' : 'bg-muted-foreground/20')}
+                          style={{ width: `${container.usage ?? 0}%` }}
+                        />
+                      </div>
+                      <span className="text-xs text-muted-foreground tabular-nums">{container.usage ?? 0}%</span>
+                    </div>
+                  </td>
                   <td className="px-5 py-4 text-right">
                     <button
                       onClick={() => handleManage(container)}
@@ -133,7 +158,7 @@ export const SGTMContainers: React.FC<SGTMContainersProps> = ({ state, onStartSe
             </div>
             <div>
               <h3 className="text-sm font-semibold text-foreground">Resume Container Setup</h3>
-              <p className="text-xs text-muted-foreground mt-0.5">
+              <p className="text-xs text-foreground mt-0.5">
                 Step {state.currentStep + 1} of 4:{' '}
                 {state.currentStep === 0
                   ? 'Connect Domain'
@@ -161,13 +186,13 @@ export const SGTMContainers: React.FC<SGTMContainersProps> = ({ state, onStartSe
               </div>
               <h3 className="text-base font-semibold text-foreground">About sGTM</h3>
             </div>
-            <p className="text-sm text-muted-foreground leading-relaxed">
+            <p className="text-sm text-foreground leading-relaxed">
               Server-side Google Tag Manager (sGTM) moves your tracking tags from the user&apos;s browser to a secure server.
               This gives you full control over the data sent to third-party platforms while improving your site&apos;s performance.
             </p>
             <div className="pt-4 border-t border-border">
               <h4 className="text-sm font-semibold text-foreground mb-1.5">Typical Use Case</h4>
-              <p className="text-sm text-muted-foreground leading-relaxed">
+              <p className="text-sm text-foreground leading-relaxed">
                 Enterprise-level tracking where you need to control data flow, enrich events server-side, and ensure maximum
                 data quality across multiple platforms like GA4, Facebook, and TikTok.
               </p>
@@ -198,7 +223,7 @@ export const SGTMContainers: React.FC<SGTMContainersProps> = ({ state, onStartSe
                 <benefit.icon className="w-4 h-4 shrink-0 mt-0.5 text-muted-foreground" />
                 <div>
                   <h4 className="text-sm font-medium text-foreground">{benefit.title}</h4>
-                  <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{benefit.desc}</p>
+                  <p className="text-xs text-foreground mt-0.5 leading-relaxed">{benefit.desc}</p>
                 </div>
               </li>
             ))}

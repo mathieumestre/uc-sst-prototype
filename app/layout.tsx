@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { Toaster } from "@usercentrics/ui";
 
 export const metadata: Metadata = {
   title: "Usercentrics — Server-Side Tracking",
@@ -13,7 +14,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="h-full">
-      <body className="h-full">{children}</body>
+      <body className="h-full">
+        {children}
+        <Toaster position="bottom-right" />
+      </body>
     </html>
   );
 }

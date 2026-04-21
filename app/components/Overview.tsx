@@ -17,6 +17,7 @@ interface OverviewProps {
   onViewSignals: () => void;
   onSetSGTMState: (state: SGTMState) => void;
   onSetSignalsState: (state: SignalsState) => void;
+  onViewContainerDetail?: (id: 'active' | 'staging') => void;
 }
 
 export const Overview: React.FC<OverviewProps> = ({
@@ -29,6 +30,7 @@ export const Overview: React.FC<OverviewProps> = ({
   onViewSignals,
   onSetSGTMState,
   onSetSignalsState,
+  onViewContainerDetail,
 }) => {
   const bothIdle = sgtm.status === 'idle' && signals.status === 'idle';
 
@@ -51,7 +53,7 @@ export const Overview: React.FC<OverviewProps> = ({
         <h1 className="text-xl font-semibold text-foreground mb-1">
           {bothIdle ? "Let's get started" : 'Overview'}
         </h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-foreground">
           {bothIdle
             ? 'Based on your onboarding answers, Server GTM is the best fit for your account. Complete the steps below to get started.'
             : 'Track the progress of your server-side tracking products below.'}
@@ -67,14 +69,17 @@ export const Overview: React.FC<OverviewProps> = ({
               sgtmState={sgtm}
               onNewItem={onStartSGTM}
               onNavigate={onViewContainer}
+              onNavigateToItem={onViewContainerDetail}
             />
           ) : (
             <SetupCard
               key="sgtm"
-              title={sgtm.status === 'completed' ? 'sGTM container active' : 'sGTM container setup'}
+              title={sgtm.status === 'completed' || sgtm.status === 'skipped' ? 'sGTM container active' : 'sGTM container setup'}
               subtitle={
                 sgtm.status === 'completed'
                   ? 'Your server-side tracking infrastructure is deployed and actively processing requests.'
+                  : sgtm.status === 'skipped'
+                  ? 'Your container is live. Connect your GTM containers to start routing tracking events through your server endpoint.'
                   : 'Deploy a server-side container and start sending cleaner, more reliable tracking data.'
               }
               icon={<Box className="w-4 h-4 text-muted-foreground" />}
@@ -188,7 +193,7 @@ function SetupCard({
               </Badge>
             )}
           </div>
-          <p className="text-sm text-muted-foreground leading-relaxed mb-3">{subtitle}</p>
+          <p className="text-sm text-foreground leading-relaxed mb-3">{subtitle}</p>
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-foreground">
@@ -209,8 +214,8 @@ function SetupCard({
 
         <div className="space-y-1.5 mb-4">
           {steps.map((step, idx) => {
-            const isCompleted = status === 'completed' || (status === 'in-progress' && idx < maxStepReached);
-            const isCurrent = (status === 'in-progress' && idx === maxStepReached) || (status === 'idle' && idx === 0);
+            const isCompleted = status === 'completed' || ((status === 'in-progress' || status === 'skipped') && idx < maxStepReached);
+            const isCurrent = (status === 'in-progress' && idx === maxStepReached) || (status === 'idle' && idx === 0) || (status === 'skipped' && idx === maxStepReached);
             const isPending = status === 'in-progress' && idx > maxStepReached;
             const isIdleStep = status === 'idle' && idx > 0;
             const isDisabled = isPending || isIdleStep;
@@ -253,7 +258,7 @@ function SetupCard({
                     )}>
                       {step.title}
                     </span>
-                    {isCurrent && (status === 'in-progress' || status === 'idle') && (
+                    {isCurrent && (status === 'in-progress' || status === 'idle' || status === 'skipped') && (
                       <Badge variant="info" size="sm">Action required</Badge>
                     )}
                   </div>
@@ -300,9 +305,10 @@ interface ServicesListViewProps {
   signalsState?: SignalsState;
   onNewItem: () => void;
   onNavigate: () => void;
+  onNavigateToItem?: (id: 'active' | 'staging') => void;
 }
 
-function ServicesListView({ type, sgtmState, signalsState, onNewItem, onNavigate }: ServicesListViewProps) {
+function ServicesListView({ type, sgtmState, signalsState, onNewItem, onNavigate, onNavigateToItem }: ServicesListViewProps) {
   const isSGTM = type === 'sgtm';
 
   const activeItem = isSGTM
@@ -349,7 +355,7 @@ function ServicesListView({ type, sgtmState, signalsState, onNewItem, onNavigate
             {needsAttentionItems.map((item, idx) => (
               <button
                 key={idx}
-                onClick={onNavigate}
+                onClick={() => isSGTM && onNavigateToItem ? onNavigateToItem('staging') : onNavigate()}
                 className="w-full flex items-start gap-3 px-3 py-2.5 rounded-md border border-border hover:bg-accent transition-all group text-left"
               >
                 <div className="w-1.5 h-1.5 rounded-full bg-warning-icon shrink-0 mt-[7px]" />
@@ -374,7 +380,7 @@ function ServicesListView({ type, sgtmState, signalsState, onNewItem, onNavigate
             Active
           </p>
           <button
-            onClick={onNavigate}
+            onClick={() => isSGTM && onNavigateToItem ? onNavigateToItem('active') : onNavigate()}
             className="w-full flex items-start gap-3 px-3 py-2.5 rounded-md border border-border hover:bg-accent transition-all group text-left"
           >
             <div className="w-1.5 h-1.5 rounded-full bg-success-icon shrink-0 mt-[7px]" />
@@ -411,6 +417,11 @@ const SGTM_PRESETS: { label: string; status: SetupStatus; state: SGTMState }[] =
     label: 'In progress',
     status: 'in-progress',
     state: { status: 'in-progress', currentStep: 1, maxStepReached: 1, subStep: 'domain', containerName: 'Production Container', containerConfig: 'aWQ9R1RNLVBWQ...', domain: '', subdomain: '' },
+  },
+  {
+    label: 'GTM skipped',
+    status: 'skipped',
+    state: { status: 'skipped', currentStep: 3, maxStepReached: 2, subStep: 'dns', containerName: 'Production Container', containerConfig: 'aWQ9R1RNLVBWQ...', domain: 'example.com', subdomain: 'tagging' },
   },
   {
     label: 'Just completed',
@@ -475,23 +486,6 @@ function DevSwitcher({
                   className={cn(
                     'px-2 py-1.5 rounded-md text-xs font-medium transition-colors text-left',
                     sgtm.status === preset.status ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-accent'
-                  )}
-                >
-                  {preset.label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="border-t border-border pt-4">
-            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-2">Signals Gateway</p>
-            <div className="grid grid-cols-2 gap-1.5">
-              {SIGNALS_PRESETS.map(preset => (
-                <button
-                  key={preset.label}
-                  onClick={() => onSetSignalsState(preset.state)}
-                  className={cn(
-                    'px-2 py-1.5 rounded-md text-xs font-medium transition-colors text-left',
-                    signals.status === preset.status ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-accent'
                   )}
                 >
                   {preset.label}
